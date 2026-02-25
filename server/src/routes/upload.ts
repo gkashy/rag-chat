@@ -70,14 +70,15 @@ uploadRouter.post("/", upload.single("file"), async (req: Request, res) => {
       JSON.stringify(referenceAnalytics)
     );
     const absolutePath = path.join(uploadsDir, doc.file_path);
-    await indexDocumentToQdrant(String(doc.id), absolutePath, doc.document_title);
     const entry = uploadsInProgress.get(uploadId);
-    uploadsInProgress.delete(uploadId);
     if (entry?.cancelled) {
+      uploadsInProgress.delete(uploadId);
       deleteDocumentById(doc.id);
       await fs.unlink(absolutePath).catch(() => {});
       return res.status(499).json({ cancelled: true, docId: doc.id });
     }
+    await indexDocumentToQdrant(String(doc.id), absolutePath, doc.document_title);
+    uploadsInProgress.delete(uploadId);
     res.status(201).json({
       id: doc.id,
       documentTitle: doc.document_title,
