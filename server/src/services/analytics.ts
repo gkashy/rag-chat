@@ -63,7 +63,10 @@ function computeInfluence(adj: Map<string, string[]>, nodeList: string[]): Recor
     influence[n] = 1n;
   }
   let changed = true;
-  while (changed) {
+  let iterations = 0;
+  const maxIterations = nodeList.length;
+  while (changed && iterations < maxIterations) {
+    iterations++;
     changed = false;
     for (const n of nodeList) {
       const refs = adj.get(n) ?? [];
