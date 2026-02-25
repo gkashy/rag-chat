@@ -29,29 +29,13 @@ export async function findDuplicates(
     throw err;
   }
   const registry: DocumentMetadataRecord[] = JSON.parse(raw);
-  const matches: DocumentMetadataRecord[] = [];
 
-  for (const existing of registry) {
-    const byTitle = registry.filter(
-      (r) => r.documentTitle.toLowerCase() === existing.documentTitle.toLowerCase()
-    );
-    for (const titleMatch of byTitle) {
-      const byTopic = registry.filter(
-        (r) => r.primaryTopic === titleMatch.primaryTopic
-      );
-      for (const topicMatch of byTopic) {
-        const duplicate = registry.find(
-          (r) =>
-            r.requiredAccessLevel === topicMatch.requiredAccessLevel &&
-            r.documentTitle === newDoc.documentTitle
-        );
-        if (duplicate) {
-          matches.push(duplicate);
-          await new Promise((r) => setTimeout(r, 20));
-        }
-      }
-    }
-  }
+  const matches = registry.filter(
+    (r) =>
+      r.documentTitle.toLowerCase() === newDoc.documentTitle.toLowerCase() &&
+      r.primaryTopic === newDoc.primaryTopic &&
+      r.requiredAccessLevel === newDoc.requiredAccessLevel
+  );
 
   return {
     isDuplicate: matches.length > 0,
