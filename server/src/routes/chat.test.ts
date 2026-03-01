@@ -2,12 +2,23 @@ import { describe, it, expect, vi } from "vitest";
 import request from "supertest";
 import { app } from "../index.js";
 
-vi.mock("../services/vectorStore.js", () => ({
-  searchSimilar: vi.fn().mockResolvedValue([
+vi.mock("../services/queryEnhancer.js", () => ({
+  analyzeQuery: vi.fn().mockResolvedValue({
+    enhancedQuery: "Tell me about elephants",
+    alternateQueries: ["What are elephants?", "Elephant information"],
+    searchStrategy: "semantic",
+  }),
+}));
+
+vi.mock("../services/hybridSearch.js", () => ({
+  searchHybrid: vi.fn().mockResolvedValue([
     {
-      id: "1",
+      doc_id: "1",
+      text: "Elephants are large mammals.",
+      document_title: "Elephants",
+      page: null,
       score: 0.9,
-      payload: { doc_id: "1", text: "Elephants are large mammals.", document_title: "Elephants" },
+      source: "vector",
     },
   ]),
 }));
@@ -29,7 +40,7 @@ describe("POST /api/chat", () => {
     await request(app).post("/api/chat").send({ message: "   " }).expect(400);
   });
 
-  it("returns a message in the response body", async () => {
+  it("returns a message and strategy in the response body", async () => {
     const res = await request(app)
       .post("/api/chat")
       .send({ message: "Tell me about elephants" })
@@ -37,6 +48,8 @@ describe("POST /api/chat", () => {
     expect(res.body).toHaveProperty("message");
     expect(typeof res.body.message).toBe("string");
     expect(res.body.message.length).toBeGreaterThan(0);
+    expect(res.body).toHaveProperty("strategy");
+    expect(["none", "keyword", "semantic", "hybrid"]).toContain(res.body.strategy);
   });
 
   it("returns an AI-generated response based on retrieved context", async () => {

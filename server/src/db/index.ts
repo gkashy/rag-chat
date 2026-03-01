@@ -33,6 +33,11 @@ export function getDb(): Database.Database {
       )
     `);
     ensureReferenceAnalyticsColumn(db);
+    db.exec(`
+      CREATE VIRTUAL TABLE IF NOT EXISTS chunks_fts USING fts5(
+        text, doc_id UNINDEXED, document_title UNINDEXED, page UNINDEXED
+      )
+    `);
   }
   return db;
 }
@@ -92,6 +97,45 @@ export function deleteDocumentById(id: number): boolean {
   const db = getDb();
   const result = db.prepare("DELETE FROM documents WHERE id = ?").run(id);
   return result.changes > 0;
+}
+
+export interface FtsChunkRow {
+  text: string;
+  doc_id: string;
+  document_title: string;
+  page: string;
+  rank: number;
+}
+
+export function insertChunkFts(
+  text: string,
+  docId: string,
+  documentTitle: string,
+  page: number | null
+): void {
+  const db = getDb();
+  db.prepare(
+    "INSERT INTO chunks_fts (text, doc_id, document_title, page) VALUES (?, ?, ?, ?)"
+  ).run(text, docId, documentTitle, page != null ? String(page) : "");
+}
+
+export function searchChunksFts(query: string, limit: number = 10): FtsChunkRow[] {
+  const db = getDb();
+  const sanitized = query.replace(/[^\w\s]/g, " ").trim();
+  if (!sanitized) return [];
+  const terms = sanitized.split(/\s+/).map((t) => `"${t}"`).join(" OR ");
+  return db.prepare(
+    `SELECT text, doc_id, document_title, page, rank
+     FROM chunks_fts
+     WHERE chunks_fts MATCH ?
+     ORDER BY rank
+     LIMIT ?`
+  ).all(terms, limit) as FtsChunkRow[];
+}
+
+export function deleteChunksFtsByDocId(docId: string): void {
+  const db = getDb();
+  db.prepare("DELETE FROM chunks_fts WHERE doc_id = ?").run(docId);
 }
 
 /**

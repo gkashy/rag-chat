@@ -1,6 +1,7 @@
 import path from "path";
 import { getTextContentWithPages } from "../utils/fileContent.js";
 import { getQdrantClient, getEmbeddings } from "./vectorStore.js";
+import { insertChunkFts } from "../db/index.js";
 import { RecursiveCharacterTextSplitter } from "@langchain/textsplitters";
 import { randomUUID } from "crypto";
 
@@ -106,6 +107,10 @@ export async function indexDocumentToQdrant(
     wait: true,
     points,
   });
+
+  for (const p of payloads) {
+    insertChunkFts(p.text, p.doc_id, p.document_title, p.page ?? null);
+  }
 
   return { chunksIndexed: points.length };
 }

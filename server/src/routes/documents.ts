@@ -9,6 +9,7 @@ import {
   listDocuments,
   getDocumentById,
   deleteDocumentById,
+  deleteChunksFtsByDocId,
   type DocumentRow,
 } from "../db/index.js";
 import { deleteVectorsByDocId } from "../services/vectorStore.js";
@@ -145,6 +146,7 @@ router.delete("/:id", async (req: Request, res: Response) => {
   try {
     console.log(`[documents] DELETE /api/documents/${id} — doc_id=${doc.id}, title="${doc.document_title}"`);
     const vectorsRemoved = await deleteVectorsByDocId(String(doc.id));
+    deleteChunksFtsByDocId(String(doc.id));
     console.log(`[documents] Qdrant: removed ${vectorsRemoved} embedding(s) for doc_id=${doc.id}`);
     const absolutePath = path.join(uploadsDir, doc.file_path);
     await fs.unlink(absolutePath).catch(() => {});

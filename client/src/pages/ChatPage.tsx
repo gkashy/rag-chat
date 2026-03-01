@@ -6,6 +6,7 @@ type MessageRole = "user" | "assistant";
 interface Message {
   role: MessageRole;
   content: string;
+  strategy?: "none" | "keyword" | "semantic" | "hybrid";
 }
 
 export function ChatPage() {
@@ -31,11 +32,12 @@ export function ChatPage() {
     setMessages((prev) => [...prev, { role: "user", content: text }]);
     setLoading(true);
     try {
-      const { data } = await axios.post<{ message?: string }>("/api/chat", {
+      const { data } = await axios.post<{ message?: string; strategy?: string }>("/api/chat", {
         message: text,
       });
       const reply = data.message ?? JSON.stringify(data);
-      setMessages((prev) => [...prev, { role: "assistant", content: reply }]);
+      const strategy = data.strategy as Message["strategy"];
+      setMessages((prev) => [...prev, { role: "assistant", content: reply, strategy }]);
     } catch (err) {
       const errMsg = err instanceof Error ? err.message : "Request failed";
       setError(errMsg);
@@ -56,7 +58,7 @@ export function ChatPage() {
             className="py-12 text-center text-sm"
             style={{ color: "var(--color-ink-faint)" }}
           >
-            Send a message to start. This chat is a stub; full RAG-backed chat is part of the interview.
+            Ask a question about your uploaded documents. The system will choose the best search strategy automatically.
           </div>
         )}
         {messages.map((m, i) => (
@@ -66,6 +68,37 @@ export function ChatPage() {
               m.role === "user" ? "chat-message-user" : "chat-message-assistant"
             }`}
           >
+            {m.role === "assistant" && m.strategy && (
+              <span
+                className="inline-block mb-1.5 rounded-full px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider"
+                style={{
+                  backgroundColor:
+                    m.strategy === "none"
+                      ? "var(--color-border, #e5e7eb)"
+                      : m.strategy === "keyword"
+                        ? "var(--color-warn-bg, #fef3c7)"
+                        : m.strategy === "hybrid"
+                          ? "var(--color-accent-bg, #dbeafe)"
+                          : "var(--color-success-bg, #d1fae5)",
+                  color:
+                    m.strategy === "none"
+                      ? "var(--color-ink-faint, #6b7280)"
+                      : m.strategy === "keyword"
+                        ? "var(--color-warn, #92400e)"
+                        : m.strategy === "hybrid"
+                          ? "var(--color-accent, #1e40af)"
+                          : "var(--color-success, #065f46)",
+                }}
+              >
+                {m.strategy === "none"
+                  ? "Direct (No Retrieval)"
+                  : m.strategy === "keyword"
+                    ? "Lexical Search"
+                    : m.strategy === "hybrid"
+                      ? "Hybrid (Lexical + Semantic)"
+                      : "Semantic Search"}
+              </span>
+            )}
             <div className="chat-message-inner">{m.content}</div>
           </div>
         ))}
